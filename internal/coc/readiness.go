@@ -204,6 +204,11 @@ func (r *Register) judgeItem(s Shipment, t ItemTemplate, st ItemState, rule *HSR
 		if t.PerShipment && st.Done > etd {
 			add(LevelBlock, t.Key, "%s is dated %s, after the sailing date %s: it must be issued before the goods ship.", t.Label, st.Done, etd)
 		}
+		if t.PerShipment {
+			if other := r.sameCertificateElsewhere(s, t.Key, st.Reference); other != "" {
+				add(LevelBlock, t.Key, "%s number %s is also recorded on the file %s. It covers one consignment only: check which file it belongs to.", t.Label, st.Reference, other)
+			}
+		}
 		switch {
 		case st.NoExpiry:
 			add(LevelNote, t.Key, "You recorded that %s prints no expiry date.", t.Label)
@@ -263,13 +268,13 @@ func (r *Register) judgeReports(s Shipment, t ItemTemplate, rule *HSRule, add fu
 		return
 	}
 	for _, std := range strings.FieldsFunc(rule.Standards, func(c rune) bool { return c == ';' || c == '\n' }) {
-		want := matchKey(std)
-		if want == "" {
+		want := standardTokens(std)
+		if len(want) == 0 {
 			continue
 		}
 		found := false
 		for _, rep := range usable {
-			if strings.Contains(matchKey(rep.Standard), want) {
+			if namesStandard(standardTokens(rep.Standard), want) {
 				found = true
 			}
 		}
@@ -277,6 +282,72 @@ func (r *Register) judgeReports(s Shipment, t ItemTemplate, rule *HSRule, add fu
 			add(LevelBlock, t.Key, "Your HS rule lists %q, and no usable uploaded report names it.", strings.TrimSpace(std))
 		}
 	}
+}
+
+// standardTokens splits a standard's name into lower-case runs of letters and
+// runs of digits: "KS IEC60335-2-1:2010" -> ks iec 60335 2 1 2010.
+func standardTokens(s string) []string {
+	var out []string
+	var cur strings.Builder
+	kind := 0 // 1 letter, 2 digit
+	for _, r := range strings.ToLower(s) {
+		k := 0
+		switch {
+		case r >= 'a' && r <= 'z':
+			k = 1
+		case r >= '0' && r <= '9':
+			k = 2
+		}
+		if k != kind && cur.Len() > 0 {
+			out = append(out, cur.String())
+			cur.Reset()
+		}
+		if k != 0 {
+			cur.WriteRune(r)
+		}
+		kind = k
+	}
+	if cur.Len() > 0 {
+		out = append(out, cur.String())
+	}
+	return out
+}
+
+// namesStandard says whether a report's standard contains want as whole
+// tokens, so "IEC 60335-2-1" is met by "IEC 60335-2-1:2010" but not by
+// "IEC 60335-2-14", and "KS 1515" not by "KS 15150".
+func namesStandard(report, want []string) bool {
+	for i := 0; i+len(want) <= len(report); i++ {
+		match := true
+		for j := range want {
+			if report[i+j] != want[j] {
+				match = false
+				break
+			}
+		}
+		if match {
+			return true
+		}
+	}
+	return false
+}
+
+// sameCertificateElsewhere names another file of the same scheme that records
+// the same per-consignment certificate number (typed with any case or punctuation).
+func (r *Register) sameCertificateElsewhere(s Shipment, key, reference string) string {
+	want := matchKey(reference)
+	if want == "" {
+		return ""
+	}
+	for _, other := range r.Shipments {
+		if other.ID == s.ID || other.Scheme != s.Scheme {
+			continue
+		}
+		if st := other.Item(key); st != nil && st.Status == StatusDone && matchKey(st.Reference) == want {
+			return shipmentName(other)
+		}
+	}
+	return ""
 }
 
 func perShipmentDone(s Shipment, route Route) bool {

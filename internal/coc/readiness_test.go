@@ -428,3 +428,47 @@ func indexOf(r *Register, key string) int {
 }
 
 func v64(n int64) *int64 { return &n }
+
+// Review: a report for another part of a standard must not meet the rule.
+func TestStandardMustMatchWholeNumbers(t *testing.T) {
+	cases := []struct {
+		rule, report string
+		ready        bool
+	}{
+		{"IEC 60076-1", "IEC 60076-11", false},
+		{"IEC 60076-1", "IEC 60076-1:2011", true},
+		{"IEC 60076-1", "KS IEC60076-1", true},
+		{"KS 1515", "KS 15150", false},
+		{"KS 1515", "ks-1515 (2019)", true},
+	}
+	for _, c := range cases {
+		r, s := kenyaA(t)
+		r.HSRules[0].Standards = c.rule
+		s.Reports[0].Standard = c.report
+		v := r.Readiness(*s, today)
+		if (v.State == StateReady) != c.ready {
+			t.Errorf("rule %q, report %q: got %s, want ready=%v\n%s", c.rule, c.report, v.State, c.ready, reasonsText(v))
+		}
+	}
+}
+
+// Review: a per-consignment certificate recorded on two files blocks both.
+func TestPerConsignmentCertificateOnTwoFilesBlocks(t *testing.T) {
+	r, s := kenyaA(t)
+	s2 := mustShip(t, r, NewShipment{Scheme: "kenya-pvoc", Route: "A", Origin: "IN", Ref: "PO-2", Product: "Transformers", HS: "8504.40", FOB: "48,000", ETD: "2027-01-10", BodyID: "kenya-sgs"})
+	addReport(t, r, s2.ID, "KS IEC 60076", "2026-12-01")
+	mustItem(t, r, ItemUpdate{Shipment: s2.ID, Key: "application", Status: StatusDone, Done: "2026-12-10"})
+	mustItem(t, r, ItemUpdate{Shipment: s2.ID, Key: "inspection", Status: StatusDone, Done: "2026-12-20"})
+	mustItem(t, r, ItemUpdate{Shipment: s2.ID, Key: "coc", Status: StatusDone, Done: "2026-12-22", Reference: "coc 1", Expiry: "2027-06-22"})
+	s = r.Shipment(s.ID)
+	for _, sh := range []*Shipment{s, r.Shipment(s2.ID)} {
+		v := r.Readiness(*sh, today)
+		if v.State != StateNotReady || !strings.Contains(reasonsText(v), "also recorded on the file") {
+			t.Fatalf("%s: want not-ready naming the other file, got %s\n%s", sh.Product, v.State, reasonsText(v))
+		}
+	}
+	mustItem(t, r, ItemUpdate{Shipment: s2.ID, Key: "coc", Status: StatusDone, Done: "2026-12-22", Reference: "COC-2", Expiry: "2027-06-22"})
+	if v := r.Readiness(*r.Shipment(s.ID), today); v.State != StateReady {
+		t.Fatalf("distinct numbers should be ready:\n%s", reasonsText(v))
+	}
+}

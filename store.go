@@ -49,9 +49,12 @@ func OpenStore(path string) (*Store, error) {
 		// An empty file is a cut-off one, not a new register. Opening it as new would hide the loss.
 		return nil, fmt.Errorf("the data file %s is empty: put your backup copy in its place, or delete the file to start a new register", absolute)
 	}
-	loaded := coc.New()
+	loaded := &coc.Register{}
 	if err := json.Unmarshal(raw, loaded); err != nil {
 		return nil, fmt.Errorf("the data file %s is not valid JSON: %w", absolute, err)
+	}
+	if loaded.Version != 1 { // "null", "{}" or a newer format: not a register this version can read
+		return nil, fmt.Errorf("the data file %s is not a register this tool can read (version %d): put your backup copy in its place", absolute, loaded.Version)
 	}
 	loaded.Normalise()
 	s.register = loaded

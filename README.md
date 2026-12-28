@@ -40,7 +40,7 @@ go build -o pre-shipment-inspection-certificate .
 
 Open the address it prints. Tests: `go test ./...` (also `gofmt -l .` and `go vet ./...`).
 
-**Your data.** Everything is in the one data file, mode 0600, readable only by your user account (and anyone with administrator rights on the machine). Uploaded reports sit in a folder beside it (`<data file>.files/`, mode 0700), named by SHA-256. Back both up together. The tool makes no outbound connection. A damaged or empty data file is refused at start-up, not opened as empty. A stored report whose hash no longer matches is refused on download.
+**Your data.** Everything is in the one data file, mode 0600, readable only by your user account (and anyone with administrator rights on the machine). Uploaded reports sit in a folder beside it (`<data file>.files/`, mode 0700), named by SHA-256. Back both up together. The tool makes no outbound connection. A damaged, empty or versionless data file (including `null` or `{}`) is refused at start-up, not opened as empty. A stored report whose hash no longer matches is refused on download.
 
 ## How it guards against a wrong answer
 
@@ -48,8 +48,8 @@ Open the address it prints. Tests: `go test ./...` (also `gofmt -l .` and `go ve
 2. **"Ready" when something is missing or late.** Every needed item must be done. An inspection booked or done after sailing blocks. So does a per-consignment certificate dated after sailing, an expiry before sailing or arrival, a date earlier than the item it depends on, or a Saudi declaration that had expired when the shipment certificate was issued. A question nobody answered ("is this consignment inspected under Route B?") gives *cannot say*. "Not needed" requires the name of whoever said so. A firm marked withdrawn blocks a file whose certificate is not yet issued.
 3. **A wrong fee.** Integer cents and basis points. Half-up rounding is stated and tested. The minimum and maximum are applied and named. Lab cost is never folded in. Typed numbers accept commas only as Indian or international thousands separators: `1,5`, `80,50` and `1,00,00` are refused with the typed text quoted back.
 4. **A stale figure.** An expiry estimated from a setting (issue date + validity − 1 day) stores the value it used. If the setting is unconfirmed, or has changed since, the file reads *cannot say*. Changing a setting names every file still carrying the old estimate, and clears its confirmation.
-5. **A wrong or stale test report.** No report blocks the file. A report older than your limit at sailing blocks it. If no limit is set, the file says so. A standard listed in your HS rule that no uploaded report names blocks it (matched ignoring case, spaces and punctuation).
-6. **One thing typed two ways.** `8504.40.10`, `8504 40 10` and `85044010` are one code. A firm name that differs from one already listed only in case, spaces or punctuation is refused. A wider HS rule that also matches is shown beside the answer.
+5. **A wrong or stale test report.** No report blocks the file. A report older than your limit at sailing blocks it. If no limit is set, the file says so. A standard listed in your HS rule that no uploaded report names blocks it. Case, spaces and punctuation are ignored, but every number must match whole: `IEC 60335-2-1` is met by `IEC 60335-2-1:2010`, not by `IEC 60335-2-14`.
+6. **One thing typed two ways.** `8504.40.10`, `8504 40 10` and `85044010` are one code. A firm name that differs from one already listed only in case, spaces or punctuation is refused. A wider HS rule that also matches is shown beside the answer. A per-consignment certificate number (Kenya CoC, SONCAP Certificate, Saudi Shipment Certificate) recorded on two files of the same scheme, however it is typed, blocks both files until one is corrected.
 
 ## Scope and accuracy: what it does NOT do
 

@@ -203,7 +203,7 @@ func TestSettingChangeNamesStaleFiles(t *testing.T) {
 
 func TestDamagedDataFileRefused(t *testing.T) {
 	dir := t.TempDir()
-	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"version":1,"shipments":[{"id":`} {
+	for name, content := range map[string]string{"empty.json": "", "cut.json": `{"version":1,"shipments":[{"id":`, "null.json": "null", "bare.json": "{}", "newer.json": `{"version":2}`} {
 		p := filepath.Join(dir, name)
 		os.WriteFile(p, []byte(content), 0o600)
 		if _, err := OpenStore(p); err == nil {
