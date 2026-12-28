@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Pre-Shipment Inspection &amp; Certificate-of-Conformity Coordinator · Open MSME</title>
+<meta name="description" content="A free, offline tool for exporters in India and the Philippines: see what Kenya's PVoC, Nigeria's SONCAP or Saudi Arabia's SABER needs for a consignment, then keep a file per shipment and check, item by item, whether it can sail.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> CoC Coordinator <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Export · India and the Philippines</p>
+    <h1>Pre-shipment inspection and certificate-of-conformity coordinator</h1>
+    <p class="lede">Kenya, Nigeria and Saudi Arabia stop goods at the port of entry when the conformity certificate was not issued before shipping. The exporter usually finds out when the buyer's cargo is stuck and paying demurrage. This tool shows what each programme needs, then keeps one file per consignment and tells you, item by item, whether it can sail.</p>
+    <div class="who">
+      <span class="pill">Exporters to Africa and the Middle East</span>
+      <span class="pill reg">Kenya PVoC · Nigeria SONCAP · Saudi SABER</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Find the scheme</h3><p>Choose the destination and type the HS code. You see the programme, each route (inspect every consignment, register the product, or license the manufacturer), the items each route needs, and your list of inspection firms.</p></div>
+      <div class="feat"><h3>Kenya PVoC fee estimate</h3><p>Rate × declared FOB value, held between the minimum and maximum, in exact cents. Lab test costs stay on a separate line. It is stamped DRAFT until you confirm each figure.</p></div>
+      <div class="feat"><h3>A file per shipment</h3><p>Book the inspection, upload the test reports (kept on your machine and checked by SHA-256), and record each certificate's number, issue date and expiry.</p></div>
+      <div class="feat"><h3>Can it sail?</h3><p>Ready, not ready, or cannot say, with every reason listed: a missing step, an inspection booked after sailing, a certificate expiring before arrival, a Saudi importer declaration that had expired when the shipment certificate was issued, or a Nigerian certificate not yet activated on the National Single Window.</p></div>
+    </div>
+
+    <h2>What it will not tell you</h2>
+    <p>It ships <strong>no list of HS codes</strong>. Which products a scheme covers or exempts, and which test standards they need, are rules you enter from your firm's or the authority's current list, each with its source and the date you checked it. Until you do, every code looks up as <em>not in this tool's data</em>, which never counts as "no certificate needed". Any other destination gets "no scheme in this tool's data", which does not mean none is needed either.</p>
+    <p>Every rate, limit and validity period is a setting with its source. It shows as <em>unconfirmed: check current rules</em> until you confirm it. If a figure could not be sourced, for example the validity of a Saudi shipment certificate, it ships empty, and you type the expiry printed on the certificate.</p>
+
+    <h2>Worked example (made up)</h2>
+    <p>A Pune maker ships distribution transformers, HS 8504.40, to Kenya under Route A. Declared FOB value USD 48,000; the lab has quoted USD 450. The vessel sails 10 January 2027 and arrives 30 January.</p>
+<pre tabindex="0"><code>Rate x FOB    0.60% x 48,000.00   =   288.00
+Held between  300.00 and 3,500.00
+PVoC fee      raised to the minimum   300.00   (DRAFT: figures not confirmed)
+Lab tests     outside the fee         450.00
+Fee + lab                             750.00</code></pre>
+    <p>On 29 December the file reads <strong>Not ready to sail: 2 items outstanding, sailing in 12 days</strong>, because the inspection is booked for 4 January but not done, and the certificate is not issued. Once the inspection and certificate are recorded, a certificate expiring 20 January still blocks the file, because it expires before arrival on 30 January. With the printed expiry 22 June, the file reads <strong>ready</strong>. The answer is based only on what you entered.</p>
+
+    <h2>Install and run</h2>
+    <p>Go 1.25 or later; nothing outside the standard library.</p>
+<pre tabindex="0"><code>git clone https://github.com/sreenivas-sadhu-prabhakara/pre-shipment-inspection-certificate
+cd pre-shipment-inspection-certificate
+go build -o pre-shipment-inspection-certificate .
+./pre-shipment-inspection-certificate -addr 127.0.0.1:8080 -data ./pre-shipment-inspection-certificate-data.json</code></pre>
+    <p>Open the address it prints. Your shipments are in the data file, with uploaded reports in a folder beside it named after the data file with <code>.files</code> added. Both are readable only by your user account. Nothing is sent anywhere.</p>
+
+    <h2>Related Open MSME tools</h2>
+    <ul>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/hs-ahtn-code-finder/">HS &amp; AHTN Code Finder</a>: find the HS code first.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/demurrage-detention-deadline-guard/">Demurrage &amp; Detention Deadline Guard</a>: what a stuck container costs per day.</li>
+      <li><a href="https://sreenivas-sadhu-prabhakara.github.io/one-entry-export-document-set/">One-Entry Export Document Set</a>: the invoice and packing list.</li>
+    </ul>
+
+    <div class="note">This is a coordination aid, not advice and not a filing. It does not log in to the SABER platform, the SON Portal, Nigeria's National Single Window or any inspection firm's system, and it does not make a consignment compliant. Check every figure against the authority's or your inspection firm's current terms.</div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of Open MSME · MIT licence</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+<script src="assets/ui.js"></script>
+</body>
+</html>

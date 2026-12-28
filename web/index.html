@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Pre-Shipment Inspection &amp; Certificate-of-Conformity Coordinator · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> CoC Coordinator <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your shipment files are stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Export · India and the Philippines</p>
+    <h1>Pre-shipment inspection and certificate-of-conformity coordinator</h1>
+    <p class="lede">Kenya, Nigeria and Saudi Arabia hold goods at the port without a conformity certificate issued before shipping. Look up what the destination needs for your HS code, then keep one file per consignment and see, item by item, whether it can sail.</p>
+    <div class="who">
+      <span class="pill">Exporters to Africa and the Middle East</span>
+      <span class="pill reg">Kenya PVoC · Nigeria SONCAP · Saudi SABER</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="lookup" aria-pressed="true">Find the scheme</button>
+    <button type="button" data-tab="list" aria-pressed="false">Shipments</button>
+    <button type="button" data-tab="file" aria-pressed="false">Shipment file</button>
+    <button type="button" data-tab="new" aria-pressed="false">Open a shipment</button>
+    <button type="button" data-tab="ref" aria-pressed="false">Reference data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── lookup ───────── -->
+  <section class="card panel" id="panel-lookup">
+    <h2>What does the destination need for this product?</h2>
+    <form id="lookup-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="l-dest">Destination</label>
+          <select id="l-dest" required>
+            <option value="">Choose a destination</option>
+            <option value="Kenya">Kenya</option>
+            <option value="Nigeria">Nigeria</option>
+            <option value="Saudi Arabia">Saudi Arabia</option>
+            <option value="other">Another country</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="l-hs">HS code <span class="hint">4 to 12 digits; dots and spaces are fine</span></label>
+          <div class="inp"><input type="text" id="l-hs" inputmode="numeric" placeholder="8504.40"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="l-fob">Declared FOB value <span class="hint">US dollars, Kenya fee estimate only</span></label>
+          <div class="inp has-pre"><span class="pre">$</span><input type="text" id="l-fob" inputmode="decimal" placeholder="optional"></div>
+        </div>
+        <div class="field">
+          <label for="l-lab">Lab test cost quoted to you <span class="hint">US dollars, kept apart from the fee</span></label>
+          <div class="inp has-pre"><span class="pre">$</span><input type="text" id="l-lab" inputmode="decimal" placeholder="optional"></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Look it up</button></div>
+    </form>
+    <div id="lookup-result"></div>
+    <p class="note">Which HS codes a scheme covers, and which test standards they need, come only from the rules you enter under Reference data. The tool ships none, because a wrong product list is worse than an empty one. To find the HS code itself, use the <a href="https://sreenivas-sadhu-prabhakara.github.io/hs-ahtn-code-finder/">HS &amp; AHTN Code Finder</a>.</p>
+  </section>
+
+  <!-- ───────── list ───────── -->
+  <section class="card panel" id="panel-list" hidden>
+    <h2>Shipments, soonest sailing first</h2>
+    <div class="counts" id="list-counts"></div>
+    <div id="list-body"></div>
+    <p class="note">Ready means every item on the file is recorded as done, dated in order, and valid on the sailing date (and the arrival date, if you gave one). The tool knows only what you typed. It does not check any portal, and it never says a file is ready while a question is unanswered.</p>
+  </section>
+
+  <!-- ───────── one file ───────── -->
+  <section class="card panel" id="panel-file" hidden>
+    <h2>Shipment file</h2>
+    <div class="field pickfile">
+      <label for="f-pick">Shipment</label>
+      <select id="f-pick"></select>
+    </div>
+    <div id="file-body"></div>
+  </section>
+
+  <!-- ───────── new ───────── -->
+  <section class="card panel" id="panel-new" hidden>
+    <h2>Open a file for a consignment</h2>
+    <p class="hint">The destination, route and HS code decide which items the file holds, so they cannot be changed later. If the route changes, open a new file, so no answer given for one route carries over to another.</p>
+    <form id="new-form" autocomplete="off">
+      <div class="row2">
+        <div class="field">
+          <label for="n-scheme">Destination scheme</label>
+          <select id="n-scheme" required></select>
+        </div>
+        <div class="field">
+          <label for="n-route">Route</label>
+          <select id="n-route" required></select>
+        </div>
+      </div>
+      <p class="hint" id="n-route-basis"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="n-origin">Exporting from</label>
+          <select id="n-origin" required>
+            <option value="">Choose a country</option>
+            <option value="IN">India</option>
+            <option value="PH">Philippines</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="n-body">Inspection firm <span class="hint">from your list under Reference data</span></label>
+          <select id="n-body"></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="n-ref">Your reference <span class="hint">PO, invoice or booking number</span></label>
+          <div class="inp"><input type="text" id="n-ref" placeholder="PO-0000"></div>
+        </div>
+        <div class="field">
+          <label for="n-product">Product</label>
+          <div class="inp"><input type="text" id="n-product" required placeholder="What is in the consignment"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="n-hs">HS code</label>
+          <div class="inp"><input type="text" id="n-hs" required inputmode="numeric" placeholder="8504.40"></div>
+        </div>
+        <div class="field">
+          <label for="n-fob">Declared FOB value <span class="hint">US dollars</span></label>
+          <div class="inp has-pre"><span class="pre">$</span><input type="text" id="n-fob" required inputmode="decimal" placeholder="0.00"></div>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="n-lab">Lab test cost <span class="hint">US dollars, optional</span></label>
+          <div class="inp has-pre"><span class="pre">$</span><input type="text" id="n-lab" inputmode="decimal" placeholder="0.00"></div>
+        </div>
+        <div class="field">
+          <label for="n-etd">Vessel sails (ETD)</label>
+          <div class="inp"><input type="date" id="n-etd" required></div>
+        </div>
+        <div class="field">
+          <label for="n-eta">Arrives (ETA) <span class="hint">optional</span></label>
+          <div class="inp"><input type="date" id="n-eta"></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Open the file</button></div>
+    </form>
+  </section>
+
+  <!-- ───────── reference data ───────── -->
+  <section class="card panel" id="panel-ref" hidden>
+    <h2>Reference data: yours to keep current</h2>
+    <p class="hint">Every rate, limit and validity period below is a setting with its source. Each one stays marked <strong>unconfirmed: check current rules</strong> until you confirm it against your own current source. A fee estimate that uses an unconfirmed figure is stamped DRAFT, and an expiry estimated from one cannot make a file ready.</p>
+    <div class="field">
+      <label for="r-scheme">Scheme</label>
+      <select id="r-scheme"></select>
+    </div>
+    <div id="ref-scheme"></div>
+    <h3 class="sub">Settings</h3>
+    <div id="ref-settings"></div>
+    <h3 class="sub">Inspection firms</h3>
+    <div id="ref-bodies"></div>
+    <form id="body-form" class="subform" autocomplete="off">
+      <h4>Add a firm</h4>
+      <div class="row2">
+        <div class="field"><label for="b-name">Name</label><div class="inp"><input type="text" id="b-name" required></div></div>
+        <div class="field"><label for="b-checked">Checked on the official list on</label><div class="inp"><input type="date" id="b-checked" required></div></div>
+      </div>
+      <div class="field"><label for="b-source">Where you checked <span class="hint">link or document</span></label><div class="inp"><input type="text" id="b-source"></div></div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Add the firm</button></div>
+    </form>
+    <h3 class="sub">Your HS code rules</h3>
+    <div id="ref-rules"></div>
+    <form id="rule-form" class="subform" autocomplete="off">
+      <h4>Add or replace a rule</h4>
+      <div class="row2">
+        <div class="field"><label for="h-prefix">HS code or prefix <span class="hint">2 to 12 digits; the longest match wins</span></label><div class="inp"><input type="text" id="h-prefix" required inputmode="numeric"></div></div>
+        <div class="field"><label for="h-outcome">The scheme</label>
+          <select id="h-outcome" required>
+            <option value="covered">covers this code</option>
+            <option value="exempt">exempts this code</option>
+          </select></div>
+      </div>
+      <div class="field"><label for="h-standards">Test standards required <span class="hint">separate with ; and type them as they will appear on the report</span></label><div class="inp"><input type="text" id="h-standards"></div></div>
+      <div class="field" id="h-pid-field"><label for="h-pid">Product/Importer Declaration</label>
+        <select id="h-pid">
+          <option value="">not stated in my source</option>
+          <option value="yes">needed for this code</option>
+          <option value="no">not needed for this code</option>
+        </select></div>
+      <div class="row2">
+        <div class="field"><label for="h-source">Where you read it <span class="hint">link or document</span></label><div class="inp"><input type="text" id="h-source" required></div></div>
+        <div class="field"><label for="h-checked">Checked on</label><div class="inp"><input type="date" id="h-checked" required></div></div>
+      </div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Save the rule</button></div>
+    </form>
+    <h3 class="sub">Your data</h3>
+    <p class="hint">Everything is in one file on this machine, readable only by your user account, with uploaded reports in a folder beside it. Nothing is sent anywhere. Back both up together.</p>
+    <p class="mono-path" id="data-file-full"></p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence · no data leaves this machine</span>
+    <span>Related: <a href="https://sreenivas-sadhu-prabhakara.github.io/demurrage-detention-deadline-guard/">Demurrage &amp; Detention Deadline Guard</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/one-entry-export-document-set/">One-Entry Export Document Set</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
